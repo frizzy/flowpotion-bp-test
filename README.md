@@ -1,6 +1,6 @@
 # FlowPotion blueprints (test source)
 
-A small set of blueprints for [FlowPotion](https://github.com/frizzy), shaped like the basic Zapier building blocks: catch a hook, forward it, wait, fetch on a schedule, alert, log, broadcast.
+A small set of blueprints for FlowPotion, shaped like the basic Zapier building blocks: catch a hook, forward it, wait, fetch on a schedule, alert, log, broadcast.
 
 Add this repository in FlowPotion under **Blueprints → Sources…** (address `https://github.com/frizzy/flowpotion-bp-test.git`; a private repository needs an access token kept under Secrets).
 
