@@ -1,0 +1,92 @@
+{
+  "blueprint": 1,
+  "id": "delayed-forward",
+  "name": "Wait, then forward a webhook",
+  "version": "1.0.0",
+  "description": "Receives JSON at /webhook/<path>, waits, then forwards it to another URL (kept in a secret): a delay step like Zapier's Delay. Runs that are waiting are lost if the server restarts.",
+  "params": [
+    {
+      "key": "path",
+      "label": "Webhook path",
+      "type": "text",
+      "default": "delay/in",
+      "help": "Callers POST to /webhook/<path>"
+    },
+    {
+      "key": "delay",
+      "label": "Wait (milliseconds, at most 86400000)",
+      "type": "number",
+      "default": "60000"
+    },
+    {
+      "key": "target",
+      "label": "Secret holding the URL to forward to",
+      "type": "secret",
+      "default": "FORWARD_URL"
+    }
+  ],
+  "flows": [
+    {
+      "key": "main",
+      "name": "Wait and forward",
+      "nodes": [
+        {
+          "id": "hook",
+          "type": "webhook",
+          "label": "Catch",
+          "position": {
+            "x": 60,
+            "y": 120
+          },
+          "config": {
+            "method": "POST",
+            "path": "[[path]]",
+            "respond": "immediately"
+          }
+        },
+        {
+          "id": "wait",
+          "type": "sleep",
+          "label": "Wait",
+          "position": {
+            "x": 320,
+            "y": 120
+          },
+          "config": {
+            "delayMs": "[[delay]]"
+          }
+        },
+        {
+          "id": "fwd",
+          "type": "http",
+          "label": "Forward",
+          "position": {
+            "x": 580,
+            "y": 120
+          },
+          "config": {
+            "method": "POST",
+            "url": "{{ $secret.[[target]] }}",
+            "headers": "{\"Content-Type\": \"application/json\"}",
+            "bodyFormat": "json",
+            "body": "{{ $.body | json }}"
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "source": "hook",
+          "target": "wait",
+          "sourceHandle": "default"
+        },
+        {
+          "id": "e2",
+          "source": "wait",
+          "target": "fwd",
+          "sourceHandle": "default"
+        }
+      ]
+    }
+  ]
+}

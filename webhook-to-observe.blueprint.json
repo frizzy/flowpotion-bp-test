@@ -1,0 +1,74 @@
+{
+  "blueprint": 1,
+  "id": "webhook-to-observe",
+  "name": "Log webhook events to Observe",
+  "version": "1.0.0",
+  "description": "Any service that can call a webhook can write into the Observe panel: send JSON to /webhook/<path> and each call becomes an event with the body as its fields. Observe is admin-only.",
+  "params": [
+    {
+      "key": "path",
+      "label": "Webhook path",
+      "type": "text",
+      "default": "events/in",
+      "help": "Callers POST to /webhook/<path>"
+    },
+    {
+      "key": "event",
+      "label": "Event name",
+      "type": "text",
+      "default": "webhook.received"
+    },
+    {
+      "key": "source",
+      "label": "Source label shown in Observe",
+      "type": "text",
+      "default": "webhook"
+    }
+  ],
+  "flows": [
+    {
+      "key": "main",
+      "name": "Webhook to Observe",
+      "nodes": [
+        {
+          "id": "hook",
+          "type": "webhook",
+          "label": "Receive",
+          "position": {
+            "x": 60,
+            "y": 120
+          },
+          "config": {
+            "method": "POST",
+            "path": "[[path]]",
+            "respond": "immediately"
+          }
+        },
+        {
+          "id": "rec",
+          "type": "observe",
+          "label": "Record",
+          "position": {
+            "x": 340,
+            "y": 120
+          },
+          "config": {
+            "name": "[[event]]",
+            "level": "info",
+            "message": "{{ $.body.message }}",
+            "source": "[[source]]",
+            "attrs": "{\"body\": {{ $.body | json }}}"
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "source": "hook",
+          "target": "rec",
+          "sourceHandle": "default"
+        }
+      ]
+    }
+  ]
+}

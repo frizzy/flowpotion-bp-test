@@ -1,0 +1,68 @@
+{
+  "blueprint": 1,
+  "id": "catch-hook-forward",
+  "name": "Catch a webhook and forward it",
+  "version": "1.0.0",
+  "description": "Receives JSON at /webhook/<path> and forwards the same JSON to another URL (kept in a secret, so keys in it stay out of the flow). The mini version of Zapier's Catch Hook plus Webhooks.",
+  "params": [
+    {
+      "key": "path",
+      "label": "Webhook path",
+      "type": "text",
+      "default": "forward/in",
+      "help": "Callers POST to /webhook/<path>"
+    },
+    {
+      "key": "target",
+      "label": "Secret holding the URL to forward to",
+      "type": "secret",
+      "default": "FORWARD_URL"
+    }
+  ],
+  "flows": [
+    {
+      "key": "main",
+      "name": "Catch and forward",
+      "nodes": [
+        {
+          "id": "hook",
+          "type": "webhook",
+          "label": "Catch",
+          "position": {
+            "x": 60,
+            "y": 120
+          },
+          "config": {
+            "method": "POST",
+            "path": "[[path]]",
+            "respond": "immediately"
+          }
+        },
+        {
+          "id": "fwd",
+          "type": "http",
+          "label": "Forward",
+          "position": {
+            "x": 340,
+            "y": 120
+          },
+          "config": {
+            "method": "POST",
+            "url": "{{ $secret.[[target]] }}",
+            "headers": "{\"Content-Type\": \"application/json\"}",
+            "bodyFormat": "json",
+            "body": "{{ $.body | json }}"
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "source": "hook",
+          "target": "fwd",
+          "sourceHandle": "default"
+        }
+      ]
+    }
+  ]
+}

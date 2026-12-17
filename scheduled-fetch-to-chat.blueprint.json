@@ -1,0 +1,126 @@
+{
+  "blueprint": 1,
+  "id": "scheduled-fetch-to-chat",
+  "name": "Fetch a URL on a schedule and post it to chat",
+  "version": "1.0.0",
+  "description": "Fetches a URL (an API, a status page, a plain-text or JSON feed) on a schedule and posts the answer, under a heading, to a chat incoming-webhook. The schedule is installed switched off: open the Trigger and turn it on.",
+  "params": [
+    {
+      "key": "url",
+      "label": "Address to fetch",
+      "type": "text",
+      "default": "https://api.github.com/zen"
+    },
+    {
+      "key": "title",
+      "label": "Heading for the message",
+      "type": "text",
+      "default": "Daily fetch"
+    },
+    {
+      "key": "cron",
+      "label": "When (cron: minute hour day month weekday)",
+      "type": "text",
+      "default": "0 9 * * 1-5"
+    },
+    {
+      "key": "chat",
+      "label": "Secret holding the chat incoming-webhook URL",
+      "type": "secret",
+      "default": "CHAT_WEBHOOK_URL"
+    }
+  ],
+  "flows": [
+    {
+      "key": "main",
+      "name": "Fetch and post",
+      "nodes": [
+        {
+          "id": "tick",
+          "type": "trigger",
+          "label": "On schedule",
+          "position": {
+            "x": 60,
+            "y": 120
+          },
+          "config": {
+            "initialData": "{}",
+            "schedule": {
+              "enabled": false,
+              "mode": "cron",
+              "cron": "[[cron]]"
+            }
+          }
+        },
+        {
+          "id": "get",
+          "type": "http",
+          "label": "Fetch",
+          "position": {
+            "x": 320,
+            "y": 120
+          },
+          "config": {
+            "method": "GET",
+            "url": "[[url]]",
+            "timeoutMs": 15000
+          }
+        },
+        {
+          "id": "text",
+          "type": "project",
+          "label": "Write the message",
+          "position": {
+            "x": 580,
+            "y": 120
+          },
+          "config": {
+            "fields": [
+              {
+                "mode": "text",
+                "source": "[[title]]: {{ $.body }}",
+                "path": "text"
+              }
+            ]
+          }
+        },
+        {
+          "id": "post",
+          "type": "http",
+          "label": "Post to chat",
+          "position": {
+            "x": 840,
+            "y": 120
+          },
+          "config": {
+            "method": "POST",
+            "url": "{{ $secret.[[chat]] }}",
+            "headers": "{\"Content-Type\": \"application/json\"}",
+            "bodyFormat": "json",
+            "body": "{\"text\": {{ $.text | json }}}"
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "source": "tick",
+          "target": "get",
+          "sourceHandle": "default"
+        },
+        {
+          "id": "e2",
+          "source": "get",
+          "target": "text",
+          "sourceHandle": "default"
+        },
+        {
+          "id": "e3",
+          "source": "text",
+          "target": "post",
+          "sourceHandle": "default"
+        }
+      ]
+    }
+  ]
+}

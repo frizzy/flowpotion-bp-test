@@ -1,0 +1,134 @@
+{
+  "blueprint": 1,
+  "id": "uptime-alert",
+  "name": "Uptime check with a chat alert",
+  "version": "1.0.0",
+  "description": "Checks a URL on a schedule and posts to a chat incoming-webhook (Slack, Mattermost and others that take {\"text\": ...}) when it does not answer 2xx. The schedule is installed switched off: open the Trigger and turn it on.",
+  "params": [
+    {
+      "key": "url",
+      "label": "Address to check",
+      "type": "text",
+      "default": "https://example.com/"
+    },
+    {
+      "key": "cron",
+      "label": "How often (cron: minute hour day month weekday)",
+      "type": "text",
+      "default": "*/5 * * * *"
+    },
+    {
+      "key": "chat",
+      "label": "Secret holding the chat incoming-webhook URL",
+      "type": "secret",
+      "default": "CHAT_WEBHOOK_URL"
+    }
+  ],
+  "flows": [
+    {
+      "key": "main",
+      "name": "Uptime check",
+      "nodes": [
+        {
+          "id": "tick",
+          "type": "trigger",
+          "label": "Every so often",
+          "position": {
+            "x": 60,
+            "y": 140
+          },
+          "config": {
+            "initialData": "{}",
+            "schedule": {
+              "enabled": false,
+              "mode": "cron",
+              "cron": "[[cron]]"
+            }
+          }
+        },
+        {
+          "id": "check",
+          "type": "http",
+          "label": "Check",
+          "position": {
+            "x": 320,
+            "y": 140
+          },
+          "config": {
+            "method": "GET",
+            "url": "[[url]]",
+            "timeoutMs": 10000
+          }
+        },
+        {
+          "id": "up",
+          "type": "switch",
+          "label": "Answered?",
+          "position": {
+            "x": 580,
+            "y": 140
+          },
+          "config": {
+            "mode": "first",
+            "defaultName": "down",
+            "rules": [
+              {
+                "id": "up",
+                "name": "up",
+                "conditions": [
+                  {
+                    "path": "$.ok",
+                    "op": "truthy"
+                  }
+                ],
+                "join": "and"
+              }
+            ]
+          }
+        },
+        {
+          "id": "alert",
+          "type": "http",
+          "label": "Alert",
+          "position": {
+            "x": 840,
+            "y": 200
+          },
+          "config": {
+            "method": "POST",
+            "url": "{{ $secret.[[chat]] }}",
+            "headers": "{\"Content-Type\": \"application/json\"}",
+            "bodyFormat": "json",
+            "body": "{\"text\": \"Uptime check failed for [[url]]\"}"
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "source": "tick",
+          "target": "check",
+          "sourceHandle": "default"
+        },
+        {
+          "id": "e2",
+          "source": "check",
+          "target": "up",
+          "sourceHandle": "default"
+        },
+        {
+          "id": "e3",
+          "source": "up",
+          "target": "alert",
+          "sourceHandle": "default"
+        },
+        {
+          "id": "e4",
+          "source": "check",
+          "target": "alert",
+          "sourceHandle": "error"
+        }
+      ]
+    }
+  ]
+}

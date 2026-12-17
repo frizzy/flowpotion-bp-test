@@ -1,0 +1,107 @@
+{
+  "blueprint": 1,
+  "id": "webhook-to-websocket",
+  "name": "Broadcast a webhook to WebSocket clients",
+  "version": "1.0.0",
+  "description": "Pushes every call of a webhook to everyone connected on a WebSocket path: dashboards, scripts, a browser page. Clients connect to /wsin/<socket path>; whatever is POSTed to /webhook/<path> reaches them as text. Messages a client sends are acknowledged with {\"ok\": true}.",
+  "params": [
+    {
+      "key": "path",
+      "label": "Webhook path",
+      "type": "text",
+      "default": "live/push",
+      "help": "Callers POST to /webhook/<path>"
+    },
+    {
+      "key": "socket",
+      "label": "WebSocket path",
+      "type": "text",
+      "default": "live",
+      "help": "Clients connect to /wsin/<path>"
+    }
+  ],
+  "flows": [
+    {
+      "key": "push",
+      "name": "Webhook to sockets",
+      "nodes": [
+        {
+          "id": "hook",
+          "type": "webhook",
+          "label": "Receive",
+          "position": {
+            "x": 60,
+            "y": 120
+          },
+          "config": {
+            "method": "POST",
+            "path": "[[path]]",
+            "respond": "immediately"
+          }
+        },
+        {
+          "id": "send",
+          "type": "wsreply",
+          "label": "Send to everyone",
+          "position": {
+            "x": 340,
+            "y": 120
+          },
+          "config": {
+            "to": "all",
+            "path": "[[socket]]",
+            "body": "{{ $.body | json }}"
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "source": "hook",
+          "target": "send",
+          "sourceHandle": "default"
+        }
+      ]
+    },
+    {
+      "key": "socket",
+      "name": "WebSocket endpoint",
+      "nodes": [
+        {
+          "id": "in",
+          "type": "wsin",
+          "label": "Clients",
+          "position": {
+            "x": 60,
+            "y": 120
+          },
+          "config": {
+            "path": "[[socket]]",
+            "auth": "none"
+          }
+        },
+        {
+          "id": "ack",
+          "type": "wsreply",
+          "label": "Acknowledge",
+          "position": {
+            "x": 340,
+            "y": 120
+          },
+          "config": {
+            "to": "sender",
+            "body": "{\"ok\": true}"
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "source": "in",
+          "target": "ack",
+          "sourceHandle": "default"
+        }
+      ]
+    }
+  ]
+}
